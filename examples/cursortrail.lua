@@ -21,7 +21,7 @@ hl.config({
             enabled            = true,
             lifetime           = 175,           -- ms
             opacity            = 0.75,
-            blend              = "additive",    -- "additive" (glow) | "normal" (also visible on white)
+            blend              = "additive",    -- "additive" (glow) | "normal" (also visible on white) | "auto" (glow on dark, dark shade on bright)
             width              = 8,
             glow               = 1.0,
             glow_size          = 4.0,

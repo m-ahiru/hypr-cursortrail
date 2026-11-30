@@ -29,7 +29,7 @@ static void registerConfig() {
     g_config.enabled           = makeShared<CBoolValue>  ("plugin:cursortrail:enabled",            "enable the cursor trail", true);
     g_config.lifetime          = makeShared<CIntValue>   ("plugin:cursortrail:lifetime",           "trail lifetime in ms", 175, SIntValueOptions{.min = 10, .max = 2000});
     g_config.opacity           = makeShared<CFloatValue> ("plugin:cursortrail:opacity",            "trail opacity", 0.75F, SFloatValueOptions{.min = 0.F, .max = 1.F});
-    g_config.blend             = makeShared<CStringValue>("plugin:cursortrail:blend",              "additive (glow) or normal", "additive");
+    g_config.blend             = makeShared<CStringValue>("plugin:cursortrail:blend",              "additive (glow), normal, or auto (glow on dark, darker trail on bright backgrounds)", "additive");
     g_config.width             = makeShared<CFloatValue> ("plugin:cursortrail:width",              "core width in px", 8.F, SFloatValueOptions{.min = 0.5F, .max = 64.F});
     g_config.glow              = makeShared<CFloatValue> ("plugin:cursortrail:glow",               "glow strength, 0 = off", 1.0F, SFloatValueOptions{.min = 0.F, .max = 4.F});
     g_config.glowSize          = makeShared<CFloatValue> ("plugin:cursortrail:glow_size",          "glow width as a multiple of the core", 4.F, SFloatValueOptions{.min = 1.F, .max = 12.F});

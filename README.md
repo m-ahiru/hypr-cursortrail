@@ -12,7 +12,8 @@ its own shaders, so it works in every app and follows your colors (e.g. from
 - **Glowing trail**: a spline through your mouse movement with a solid core and a soft bloom.
   It's drawn every frame at your monitor's refresh rate and stays glued to the cursor.
   - Optional head → tail color gradient, and the trail gets wider the faster you move.
-  - Additive (light-like) or normal blending.
+  - Additive (light-like) or normal blending, or `auto`: a glow on dark backgrounds that turns
+    into a deep shade of the same color wherever the screen under it is bright (white pages).
   - No spikes on sharp flicks or 180° turns, and round ends.
 - **Circle cursor**: a filled circle with a ring, a soft glow and a drop shadow so it stays
   visible on any background. It grows over links/buttons and while a mouse button is held.
@@ -145,7 +146,7 @@ Colors accept any Hyprland color, e.g. `rgb(ff5800)` or `rgba(ff5800ff)`.
 | `enabled` | `true` | draw the trail |
 | `lifetime` | `175` | how long a point stays, in ms |
 | `opacity` | `0.75` | 0–1 |
-| `blend` | `additive` | `additive` (glows, adds light) or `normal` (also visible on white) |
+| `blend` | `additive` | `additive` (glows, adds light), `normal` (also visible on white) or `auto`: glows on dark backgrounds, and where the screen under the trail is bright it becomes a saturated, dark shade of the same color instead. Decided per pixel, averaged over a few px so text doesn't make it flicker |
 | `width` | `8` | core width in px |
 | `glow` | `1.0` | glow strength, `0` = off |
 | `glow_size` | `4.0` | glow width as a multiple of the core |
@@ -267,7 +268,9 @@ Hyprland's plugin API changed, the plugin needs an update. Open an issue with yo
   For drawing, the spline is resampled to ≤ 64 points and sent as a uniform array. A single
   quad over the trail's bounding box computes, per pixel, the distance to every segment and
   keeps the **maximum** contribution. That's why folds and self-crossings never double up or
-  spike.
+  spike. With `blend = auto` the screen under the trail is copied right before drawing
+  (`glBlitFramebuffer` into a small mipmapped texture); the shader reads its brightness a few
+  mip levels down, so it's averaged over ~8 px, and picks glow or dark shade per pixel.
 - **Cursor**: Hyprland draws software cursors as a texture pass element. The plugin finds that
   element in the frame's render pass and swaps in its own shader-drawn cursor at the same
   position, so the cursor stays on top of the trail. The current cursor shape (arrow, link,

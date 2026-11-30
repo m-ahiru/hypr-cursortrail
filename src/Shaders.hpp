@@ -24,13 +24,35 @@ uniform float uOpacity;
 uniform float uGlow;     // glow strength (0 = none)
 uniform float uHot;      // push the core towards white
 uniform int   uAdditive;
+// blend = auto: the screen under the trail (copied right before drawing, mipmapped), so every
+// pixel can pick glow (dark background) or a darker shade of the color (bright background)
+uniform int       uAdaptive;
+uniform sampler2D uBg;
+uniform vec4      uBgRect; // framebuffer px of the copy's origin, 1 / texture size
+uniform vec2      uBgMax;  // last usable uv
+uniform float     uBgLod;  // mip level: average over a few px so text and edges don't speckle
+uniform float     uDarkL;  // luminance of the trail on bright backgrounds
 
 in vec2 vUV; // monitor px
 
 out vec4 fragColor;
 
+float luma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// the same hue, saturated and brought down to luminance l: matugen's pastels would turn grey
+// if they were only darkened
+vec3 deepShade(vec3 c, float l) {
+    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+    vec3  hue = mx - mn > 1e-3 ? (c - mn) / (mx - mn) : vec3(1.0); // hue at full saturation, max = 1
+    vec3  s   = mix(vec3(1.0), hue, mx - mn > 1e-3 ? 0.8 : 0.0);  // 80 % saturation
+    return s * (l / max(luma(s), 0.02));
+}
+
 void main() {
     vec4 best = vec4(0.0);
+    vec4 over = vec4(0.0); // auto: the same trail with normal blending, for bright backgrounds
 
     for (int i = 0; i < MAX_POINTS - 1; ++i) {
         if (i >= uCount - 1)
@@ -64,10 +86,31 @@ void main() {
         col      = mix(col, vec3(1.0), core * uHot * life);
 
         best = max(best, vec4(col * a, a));
+        if (uAdaptive == 1) {
+            // on light backgrounds a wide dark halo looks like a smudge: keep it tighter
+            float ao = clamp(core + halo * 0.6 * (1.0 - core), 0.0, 1.0) * pow(life, 1.15) * uOpacity;
+            over     = max(over, vec4(col * ao, ao));
+        }
     }
 
-    if (best.a <= 0.0)
+    if (best.a <= 0.0 && over.a <= 0.0)
         discard;
+
+    if (uAdaptive == 1) {
+        vec2  uv  = clamp((gl_FragCoord.xy - uBgRect.xy) * uBgRect.zw, vec2(0.0), uBgMax);
+        float bgL = luma(textureLod(uBg, uv, uBgLod).rgb);
+        // 0 dark .. 1 bright background. Both looks still read on mid tones, so switch in the middle
+        // and quickly: half glow + half dark would cancel out
+        float w   = smoothstep(0.47, 0.55, bgL);
+
+        vec3  c    = over.a > 0.0 ? over.rgb / over.a : vec3(0.0);
+        vec3  dark = deepShade(c, uDarkL);
+        float ao   = over.a * w;
+
+        // premultiplied over: glow adds on dark parts, the dark trail covers bright parts
+        fragColor = vec4(best.rgb * (1.0 - w) + dark * ao, ao);
+        return;
+    }
 
     // premultiplied; additive keeps the framebuffer alpha untouched
     fragColor = uAdditive == 1 ? vec4(best.rgb, 0.0) : vec4(best.rgb, min(best.a, 1.0));
