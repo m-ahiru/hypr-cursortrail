@@ -58,6 +58,20 @@ hl.config({
             cursor_text_style   = true,
             cursor_text_height  = 20,
             cursor_text_width   = 5,
+
+            -- sakura petals over the wallpaper (behind windows)
+            petals              = false,
+            petals_style        = "sakura",      -- "sakura" | "lotus"
+            petals_count        = 18,
+            petals_color        = "rgb(b490fc)",
+            petals_opacity      = 1.0,
+            petals_size         = 1.0,
+            petals_speed        = 1.0,
+            petals_glow         = 1.0,
+            petals_wind         = 1.0,           -- quick mouse flicks blow them around, 0 = off
+            petals_fps          = 60,
+            petals_land         = 0.35,          -- chance to land on a window's top edge, 0 = never
+            petals_rest         = 8,             -- seconds a landed petal stays
         },
     },
 })

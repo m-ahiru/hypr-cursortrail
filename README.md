@@ -19,6 +19,11 @@ its own shaders, so it works in every app and follows your colors (e.g. from
   16 shapes to pick from (see [Cursor styles](#cursor-styles)).
 - **Styled text cursor**: over text you get an I-beam in the same look, and the trail pauses
   there. Quickly passing over text doesn't count, so the trail doesn't flicker on and off.
+- **Sakura petals** (optional, off by default): petals drift down over your wallpaper, behind
+  every window and bar. Some land on the top edge of a window, stay there for a while (moving
+  along when you drag the window) and slide off again. A quick flick of the mouse blows them
+  around, and they follow your matugen colors. They pause while something is fullscreen.
+  Instead of sakura petals you can also have star-shaped lotus flowers (`petals_style`).
 - **Game-friendly**: when a game hides or locks the pointer, nothing is drawn and no extra
   frames are scheduled.
 - **Configurable**: both the Lua config (Hyprland 0.55+) and the classic `hyprland.conf` work,
@@ -26,7 +31,7 @@ its own shaders, so it works in every app and follows your colors (e.g. from
 
 ## Requirements
 
-- **Hyprland 0.55.x or 0.56.x**. Plugins are compiled against one Hyprland version. If you
+- **Hyprland 0.55, 0.56 or 0.57**. Plugins are compiled against one Hyprland version. If you
   update Hyprland, rebuild the plugin (hyprpm and Nix do that for you).
 - A C++23 compiler (GCC 14+ or Clang 18+), CMake ≥ 3.27, pkg-config.
 - For the circle and text cursor: **software cursors**, `cursor:no_hardware_cursors = 1`.
@@ -198,6 +203,34 @@ with every style.
 | `cursor_text_height` | `20` | I-beam height in px |
 | `cursor_text_width` | `5` | I-beam thickness in px |
 
+### Sakura petals
+
+Petals fall over the wallpaper only: windows, bars and widgets cover them. A petal that hits the
+visible top edge of a window may land there instead and lie on it (drawn above that window but
+still under bars and overlays). It rides along when the window moves, slides off after a while,
+flies off when you fling the window or flick the mouse right next to it, and disappears when the
+window closes, gets covered or its workspace is switched away. Off by default.
+
+| Option | Default | Description |
+|---|---|---|
+| `petals` | `false` | turn the petals on |
+| `petals_style` | `sakura` | `sakura` (the petals from mahiru.dev) or `lotus` (star-shaped flowers with 5–6 pointed petals and a dark center, a bit bigger) |
+| `petals_count` | `18` | petals per monitor, `1`–`64` |
+| `petals_color` | `rgb(b490fc)` | accent color; the petals fade from a pale tint of it to the color itself (lotus: color at the base, pale tips, a darker shade in the middle), and the glow uses it too |
+| `petals_opacity` | `1.0` | 0–1, multiplies each petal's own opacity |
+| `petals_size` | `1.0` | size multiplier, `0.25`–`4` |
+| `petals_speed` | `1.0` | fall, sway and spin speed, `0.1`–`4` |
+| `petals_glow` | `1.0` | glow strength, `0` = off, up to `3` |
+| `petals_wind` | `1.0` | how hard fast mouse moves blow petals away, `0` = off, up to `5` |
+| `petals_fps` | `60` | animation frame rate, `10`–`240`; lower uses less GPU |
+| `petals_land` | `0.35` | chance that a petal hitting a window's top edge lands on it, `0` = never, `1` = always |
+| `petals_rest` | `8` | seconds a landed petal stays (each one randomly 0.5–1.5×) before it slides off |
+
+They only redraw the small areas the petals pass through and pause while a window is
+fullscreen (games, videos). With windows covering the whole wallpaper, nothing
+is visible but the frames are still drawn, so lower `petals_fps` or turn them off if you care
+about every watt.
+
 ## FAQ
 
 **Can I get banned by anti-cheat?**
@@ -241,11 +274,21 @@ Hyprland's plugin API changed, the plugin needs an update. Open an issue with yo
   text, app-supplied image) is tracked by hooking `CCursorManager::setCursorFromName` and
   `setCursorSurface`.
 
+- **Petals**: each petal follows the same math as the CSS animation on
+  [mahiru.dev](https://mahiru.dev) (fall, eased sway, spin with a 3D flip), with wind as an extra
+  offset that decays and resets when a petal starts a new fall. They're drawn in the
+  `RENDER_POST_WALLPAPER` stage, right after the wallpaper and before any layer or window, in one
+  draw call; the lens shape, gradient and glow come from a single fragment shader. A timer at
+  `petals_fps` damages only the boxes the petals move through. For landing, the plugin rebuilds
+  the window stack in Hyprland's draw order (tiled, focused, floating, special, pinned) each
+  frame and checks whether a petal's lower edge crossed a window's top edge where that edge is
+  actually visible. Landed petals are drawn in `RENDER_POST_WINDOWS`.
+
 ## Building against a new Hyprland version
 
 1. `hyprpm update` / update your flake inputs.
 2. `make`. If it fails, the plugin API changed. Things that moved between versions are wrapped
-   in `src/compat.hpp`; the rest of the Hyprland calls are in `src/Trail.cpp` (render pass,
+   in `src/compat.hpp` (version detection in `src/hyprversion.hpp`); the rest of the Hyprland calls are in `src/Trail.cpp` (render pass,
    pointer, renderer) and `src/main.cpp` (config, events, hooks).
 3. After pushing a fix, add a pin to `hyprpm.toml`: `["<hyprland commit>", "<this repo's commit>"]`.
 

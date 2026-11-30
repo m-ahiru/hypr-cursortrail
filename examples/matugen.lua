@@ -28,6 +28,8 @@ hl.config({
             tail_color   = colors.secondary or "rgb(ff8a00)",
             gradient     = true,
             color_boost  = 0.6, -- matugen's dark-mode colors are pastel; this makes them pop
+            petals       = true,
+            petals_color = colors.primary or "rgb(b490fc)", -- pastel primary looks like the site
         },
     },
 })
